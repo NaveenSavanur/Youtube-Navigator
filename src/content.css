@@ -1,0 +1,147 @@
+:root {
+  --yt-nav-accent: #ff0033;
+}
+
+#yt-nav-highlight-overlay {
+  position: fixed;
+  pointer-events: none;
+  z-index: 2147483640;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 3px var(--yt-nav-accent),
+    0 0 18px 4px color-mix(in srgb, var(--yt-nav-accent) 65%, transparent);
+  transition:
+    top 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    left 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 550ms ease;
+  opacity: 0;
+  box-sizing: border-box;
+}
+
+#yt-nav-highlight-overlay.yt-nav-visible {
+  opacity: 1;
+  transition:
+    top 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    left 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 120ms ease;
+}
+
+#yt-nav-highlight-overlay.yt-nav-visible.yt-nav-idle {
+  opacity: 0.28;
+  transition:
+    top 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    left 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 600ms ease;
+}
+
+#yt-nav-hud {
+  position: fixed;
+  bottom: 16px;
+  left: 16px;
+  z-index: 2147483641;
+  box-sizing: border-box;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: rgba(18, 18, 18, 0.88);
+  backdrop-filter: blur(8px);
+  color: #f1f1f1;
+  font-family: "Roboto", "Segoe UI", Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  user-select: none;
+  opacity: 1;
+  transition:
+    padding 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    gap 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 150ms ease,
+    border-color 150ms ease,
+    opacity 700ms ease;
+}
+
+#yt-nav-hud.yt-nav-idle {
+  opacity: 0.22;
+}
+
+#yt-nav-hud:hover {
+  gap: 8px;
+  padding: 0 12px;
+  opacity: 1;
+  transform: translateY(-1px);
+  border-color: rgba(255, 255, 255, 0.3);
+  transition:
+    padding 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    gap 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 150ms ease,
+    border-color 150ms ease,
+    opacity 150ms ease;
+}
+
+#yt-nav-hud.yt-nav-hidden {
+  display: none;
+}
+
+html:has(:fullscreen) #yt-nav-hud,
+html:has(:fullscreen) #yt-nav-highlight-overlay {
+  display: none !important;
+}
+
+ytd-video-preview .ytp-caption-window-container,
+ytd-video-preview .caption-window {
+  display: none !important;
+  visibility: hidden !important;
+}
+
+#yt-nav-hud .yt-nav-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--yt-nav-accent);
+  box-shadow: 0 0 8px var(--yt-nav-accent);
+  flex-shrink: 0;
+}
+
+#yt-nav-hud.yt-nav-paused .yt-nav-dot {
+  background: #888;
+  box-shadow: none;
+}
+
+#yt-nav-hud .yt-nav-label,
+#yt-nav-hud .yt-nav-keys {
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    max-width 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 150ms ease;
+}
+
+#yt-nav-hud:hover .yt-nav-label {
+  max-width: 140px;
+  opacity: 1;
+}
+
+#yt-nav-hud .yt-nav-keys {
+  font-size: 11px;
+}
+
+#yt-nav-hud:hover .yt-nav-keys {
+  max-width: 220px;
+  opacity: 0.72;
+}
