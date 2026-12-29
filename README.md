@@ -30,3 +30,9 @@ A lightweight, cross-browser Manifest V3 extension that lets you navigate `youtu
 1. Open `about:debugging#/runtime/this-firefox`.
 2. Click **Load Temporary Add-on...**.
 3. Select `manifest.json` from this project folder.
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+### Screenshot
+
+<img width="389" height="617" alt="Youtube Navigator" src="https://github.com/user-attachments/assets/160a3208-adcd-4769-9c83-325ad201a4ca" />
