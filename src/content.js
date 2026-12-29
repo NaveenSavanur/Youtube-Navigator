@@ -18,7 +18,9 @@
   let hiddenByMouse = false;
   let lastMouseX = null;
   let lastMouseY = null;
-  let hudIdleTimer = null;
+  let hudHideTimer = null;
+  let logoTargetEl = null;
+  let logoObserver = null;
   let highlightDimTimer = null;
   let hoveredPreviewPath = [];
   let hoveredPreviewCard = null;
@@ -112,6 +114,129 @@
     return overlayEl;
   }
 
+  const LOGO_SELECTORS = [
+    'ytd-masthead ytd-topbar-logo-renderer a#logo',
+    'ytd-topbar-logo-renderer a#logo',
+    'ytd-masthead a#logo',
+    '#masthead a#logo',
+    '#yt-masthead a#logo',
+    '#yt-masthead #logo',
+    '#logo-container',
+    'a#logo-container',
+    'a#logo',
+    'ytd-topbar-logo-renderer'
+  ];
+
+  function findYouTubeLogo() {
+    let fallback = null;
+    for (const selector of LOGO_SELECTORS) {
+      const matches = document.querySelectorAll(selector);
+      for (const el of matches) {
+        if (!isElementVisible(el)) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top >= -10 && rect.top < 140 && rect.left >= 0 && rect.left < 400) {
+          return el;
+        }
+        if (!fallback) {
+          fallback = el;
+        }
+      }
+    }
+    return fallback;
+  }
+
+  function positionHudAtLogo(logoEl) {
+    if (!hudEl || !logoEl || !isElementVisible(logoEl)) return;
+    const rect = logoEl.getBoundingClientRect();
+    let rightEdge = rect.right;
+    const container = logoEl.closest('ytd-topbar-logo-renderer');
+    if (container) {
+      const countryCode = container.querySelector('#country-code');
+      if (countryCode && isElementVisible(countryCode)) {
+        rightEdge = Math.max(rightEdge, countryCode.getBoundingClientRect().right);
+      }
+    }
+    const gap = 10;
+    const hudHeight = hudEl.offsetHeight || 28;
+    const hudWidth = hudEl.offsetWidth || 240;
+    const top = Math.max(4, Math.round(rect.top + (rect.height - hudHeight) / 2));
+    const maxLeft = Math.max(8, window.innerWidth - hudWidth - 8);
+    const left = Math.min(maxLeft, Math.max(8, Math.round(rightEdge + gap)));
+    hudEl.style.top = `${top}px`;
+    hudEl.style.left = `${left}px`;
+  }
+
+  function showHudPopup(logoEl) {
+    if (!document.body || !settings.showHud || isFullscreenActive()) return;
+    if (hudHideTimer) {
+      window.clearTimeout(hudHideTimer);
+      hudHideTimer = null;
+    }
+    const hud = ensureHud();
+    const target = logoEl && isElementVisible(logoEl) ? logoEl : findYouTubeLogo();
+    if (!target) return;
+    logoTargetEl = target;
+    positionHudAtLogo(target);
+    hud.classList.add('yt-nav-visible');
+  }
+
+  function scheduleHudHide() {
+    if (hudHideTimer) {
+      window.clearTimeout(hudHideTimer);
+    }
+    hudHideTimer = window.setTimeout(() => {
+      hudHideTimer = null;
+      if (!hudEl) return;
+      const hoveringHud = hudEl.matches(':hover');
+      const hoveringLogo = logoTargetEl && logoTargetEl.isConnected && logoTargetEl.matches(':hover');
+      if (!hoveringHud && !hoveringLogo) {
+        hudEl.classList.remove('yt-nav-visible');
+      }
+    }, 180);
+  }
+
+  function bindYouTubeLogoHover() {
+    const found = findYouTubeLogo();
+    if (!found) return false;
+    if (logoTargetEl === found) return true;
+
+    if (logoTargetEl) {
+      logoTargetEl.removeEventListener('mouseenter', onLogoMouseEnter);
+      logoTargetEl.removeEventListener('mouseleave', onLogoMouseLeave);
+    }
+
+    logoTargetEl = found;
+    logoTargetEl.addEventListener('mouseenter', onLogoMouseEnter);
+    logoTargetEl.addEventListener('mouseleave', onLogoMouseLeave);
+    return true;
+  }
+
+  function onLogoMouseEnter() {
+    showHudPopup(logoTargetEl);
+  }
+
+  function onLogoMouseLeave() {
+    scheduleHudHide();
+  }
+
+  function ensureLogoHoverBound() {
+    if (bindYouTubeLogoHover()) {
+      if (logoObserver) {
+        logoObserver.disconnect();
+        logoObserver = null;
+      }
+      return;
+    }
+    if (logoObserver || !document.body) return;
+    logoObserver = new MutationObserver(() => {
+      if (bindYouTubeLogoHover() && logoObserver) {
+        logoObserver.disconnect();
+        logoObserver = null;
+      }
+    });
+    logoObserver.observe(document.body, { childList: true, subtree: true });
+  }
+
   function ensureHud() {
     if (!hudEl || !document.body.contains(hudEl)) {
       hudEl = document.createElement('div');
@@ -125,36 +250,26 @@
       hudEl.addEventListener('click', (e) => {
         e.stopPropagation();
         saveSettings({ enabled: !settings.enabled });
-        wakeHud();
+        showHudPopup(logoTargetEl);
       });
       hudEl.addEventListener('mouseenter', () => {
-        if (hudIdleTimer) {
-          window.clearTimeout(hudIdleTimer);
-          hudIdleTimer = null;
+        if (hudHideTimer) {
+          window.clearTimeout(hudHideTimer);
+          hudHideTimer = null;
         }
-        hudEl.classList.remove('yt-nav-idle');
       });
       hudEl.addEventListener('mouseleave', () => {
-        wakeHud();
+        scheduleHudHide();
       });
       document.body.appendChild(hudEl);
-      wakeHud();
     }
     return hudEl;
   }
 
   function wakeHud() {
-    if (!hudEl) return;
-    hudEl.classList.remove('yt-nav-idle');
-    if (hudIdleTimer) {
-      window.clearTimeout(hudIdleTimer);
+    if (hudEl && hudEl.classList.contains('yt-nav-visible') && logoTargetEl) {
+      positionHudAtLogo(logoTargetEl);
     }
-    hudIdleTimer = window.setTimeout(() => {
-      if (hudEl && !hudEl.matches(':hover')) {
-        hudEl.classList.add('yt-nav-idle');
-      }
-      hudIdleTimer = null;
-    }, 3000);
   }
 
   function isFullscreenActive() {
@@ -174,7 +289,11 @@
   function updateHud() {
     if (!document.body) return;
     const hud = ensureHud();
-    hud.classList.toggle('yt-nav-hidden', !settings.showHud || isFullscreenActive());
+    const hidden = !settings.showHud || isFullscreenActive();
+    hud.classList.toggle('yt-nav-hidden', hidden);
+    if (hidden) {
+      hud.classList.remove('yt-nav-visible');
+    }
     hud.classList.toggle('yt-nav-paused', !settings.enabled);
     const label = hud.querySelector('.yt-nav-label');
     if (label) {
@@ -255,6 +374,9 @@
     rafTrackingId = window.requestAnimationFrame(() => {
       rafTrackingId = null;
       updateOverlayPosition();
+      if (hudEl && hudEl.classList.contains('yt-nav-visible') && logoTargetEl) {
+        positionHudAtLogo(logoTargetEl);
+      }
     });
   }
 
@@ -1062,6 +1184,7 @@
     loadSettings();
     ensureHud();
     updateHud();
+    ensureLogoHoverBound();
     ensurePreviewCaptionObserver();
 
     window.addEventListener('keydown', handleKeyDown, true);
@@ -1096,6 +1219,7 @@
     // YouTube SPA navigation event: reset stale focus when switching pages.
     window.addEventListener('yt-navigate-finish', () => {
       clearFocus();
+      ensureLogoHoverBound();
       updateHud();
     });
 
